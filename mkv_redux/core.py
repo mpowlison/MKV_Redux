@@ -17,6 +17,8 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
+from .language_codes import LANGUAGE_CODES
+
 MKVMERGE_NAME = "mkvmerge.exe" if os.name == "nt" else "mkvmerge"
 _TAG = re.compile(r"[a-z]{2,3}(?:-[a-z0-9]{1,8})*")
 _PROGRESS = re.compile(r"(?:#GUI#progress\s+|Progress:\s*)(\d{1,3})%")
@@ -234,7 +236,7 @@ def _language(tag: str) -> Language:
     if (
         not _TAG.fullmatch(normalized)
         or primary in {"mis", "mul", "zxx"}
-        or (len(primary) == 3 and "qaa" <= primary <= "qtz")
+        or primary not in LANGUAGE_CODES
     ):
         return Language.UNKNOWN
     if primary == "und":
@@ -334,8 +336,10 @@ def remux_file(
     if not destination.parent.is_dir():
         raise ReduxError("The output folder is not available.")
 
-    with tempfile.TemporaryDirectory(prefix=".mkv-redux-", dir=destination.parent) as scratch:
-        temporary = Path(scratch) / "output.mkv"
+    scratch = tempfile.TemporaryDirectory(prefix=".mkv-redux-", dir=destination.parent)
+    cleanup_warning = ""
+    try:
+        temporary = Path(scratch.name) / "output.mkv"
         command = [str(tool)]
         if replace_original:
             command.append("--flush-on-close")
@@ -389,6 +393,12 @@ def remux_file(
                 _publish(temporary, destination)
             except FileExistsError as exc:
                 raise ReduxError(existing_message) from exc
-    return warning or (
-        "MKVToolNix reported a warning. Check the saved copy before using it." if exit_code == 1 else ""
-    )
+    finally:
+        # Cleanup cannot undo publication or supersede an earlier remux error.
+        try:
+            scratch.cleanup()
+        except OSError as exc:
+            cleanup_warning = f"Could not remove temporary folder {scratch.name}: {exc}"
+    if exit_code == 1 and not warning:
+        warning = "MKVToolNix reported a warning. Check the saved copy before using it."
+    return " ".join(filter(None, (warning, cleanup_warning)))

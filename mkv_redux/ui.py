@@ -130,7 +130,10 @@ def run_batch(
                     warnings += bool(warning)
                     if replace_original:
                         result = replace(
-                            job, output=dest, status="Replaced", detail="Original replaced using the same name."
+                            job,
+                            output=dest,
+                            status="Replaced with warning" if warning else "Replaced",
+                            detail=f"Original replaced using the same name. {warning}".rstrip(),
                         )
                     else:
                         result = replace(
@@ -384,6 +387,7 @@ class ReduxWindow:
             ("Ready", ACCENT),
             ("Saved", ACCENT),
             ("Replaced", ACCENT),
+            ("Replaced with warning", WARNING),
             ("Needs review", WARNING),
             ("Saved with warning", WARNING),
             ("Cannot inspect", ERROR),

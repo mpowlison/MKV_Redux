@@ -17,7 +17,7 @@ In the project folder, **`Start MKV Redux.cmd`** opens the portable build if pre
 ### Output modes
 
 - **Create English copies** (default): `Movie.mkv` produces `Movie.english.mkv` beside the original, or in the folder you choose. This mode never overwrites an existing file. If two copies would have the same name in the chosen folder, choose another folder and retry the one that wasn't saved.
-- **Replace originals**: Keeps each file's original name and location. The app asks you to confirm before starting. It writes a temporary MKV beside the original and swaps it in only after a successful remux without warnings. On failure, the original is left in place. A completed replacement keeps no backup, so back up any videos you might want to restore.
+- **Replace originals**: Keeps each file's original name and location. The app asks you to confirm before starting. It writes a temporary MKV beside the original and swaps it in only after a successful remux without warnings. If the remux fails, the original is left in place. A **Replaced with warning** status means the replacement succeeded but the temporary folder could not be removed. A completed replacement keeps no backup, so back up any videos you might want to restore.
 
 Both modes need enough free space to write the filtered MKV before saving it. **Cancel** stops the current batch without undoing copies or replacements that already finished.
 
@@ -25,7 +25,7 @@ Both modes need enough free space to write the filtered MKV before saving it. **
 
 - All audio tagged English is kept, including regional tags such as `en-US` and `en-GB`, commentary, and alternate mixes. The app prefers the newer BCP 47 tag and falls back to the legacy language tag.
 - Audio tagged `und` (undetermined) is kept as-is. It does not prevent removing other non-English tracks when the file also has English audio.
-- Files with no audio or nothing to remove are not rewritten. Files with audio but no English track, or with other unknown or ambiguous tags (such as `mul`), are marked **Needs review** and left alone.
+- Files with no audio or nothing to remove are not rewritten. Files with audio but no English track, or with unrecognized primary language codes (such as `zz`) or ambiguous tags (such as `mul`), are marked **Needs review** and left alone.
 - Language tags aren't speech recognition. Incorrect tags can lead to incorrect selections, and Matroska can report an omitted legacy language as `eng` by default. Review the selection before creating copies. If you correct the tags with MKVToolNix, use **Rescan** to refresh the preview.
 - Video, subtitles, chapters, and attachments remain selected. Container metadata such as muxing date and track statistics may be regenerated. If MKVToolNix reports a warning, check any saved copy before relying on it. The app will not replace an original that produces a remux warning.
 

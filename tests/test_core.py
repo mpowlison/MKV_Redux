@@ -144,11 +144,18 @@ class InspectionTests(unittest.TestCase):
         self.assertEqual(plan.decision, Decision.READY)
 
     def test_leaves_file_alone_if_any_audio_language_is_unclear(self):
-        for tag in (None, "", "mul", "mis", "zxx", "qaa", "x-custom", "not a tag"):
+        for tag in (None, "", "mul", "mis", "zxx", "qaa", "zz", "zzz", "zz-US", "x-custom", "not a tag"):
             with self.subTest(tag=tag):
                 plan = self.plan(audio(0, legacy="eng"), audio(1, legacy="spa"), audio(2, ietf=tag))
                 self.assertEqual(plan.decision, Decision.REVIEW)
                 self.assertEqual(plan.audio[-1].language, Language.UNKNOWN)
+
+    def test_recognizes_both_legacy_iso_codes_and_registered_ietf_languages(self):
+        for code in ("ger", "deu", "fre", "fra"):
+            with self.subTest(code=code):
+                plan = self.plan(audio(0, legacy="eng"), audio(1, legacy=code), audio(2, ietf="yue-HK"))
+                self.assertEqual(plan.decision, Decision.READY)
+                self.assertEqual(plan.kept_audio_ids, (0,))
 
     def test_keeps_und_tracks_but_still_removes_known_non_english_tracks(self):
         plan = self.plan(
@@ -294,6 +301,26 @@ class RemuxTests(unittest.TestCase):
             self.assertEqual(self.replace_source(on_progress=original_during_remux), "")
         self.assertEqual(self.source.read_bytes(), b"output")
         self.assertEqual(list(self.folder.iterdir()), [self.source])
+
+    def test_cleanup_failure_preserves_success_and_any_remux_warning(self):
+        with patch.object(tempfile.TemporaryDirectory, "cleanup", side_effect=PermissionError("Locked")):
+            with self.fake_process(code=1, log="#GUI#warning Check timestamps\n"):
+                warning = remux_file(self.tool, self.plan, self.dest, Cancellation(), lambda _: None)
+            self.assertIn("Check timestamps", warning)
+            self.assertIn("Locked", warning)
+            self.assertEqual(self.dest.read_bytes(), b"output")
+            with self.fake_process():
+                self.assertIn("Locked", self.replace_source())
+            self.assertEqual(self.source.read_bytes(), b"output")
+
+    def test_cleanup_failure_does_not_mask_remux_failure(self):
+        with (
+            patch.object(tempfile.TemporaryDirectory, "cleanup", side_effect=PermissionError("Locked")),
+            self.fake_process(code=2, log="Error: disk full\n"),
+            self.assertRaisesRegex(ReduxError, "disk full"),
+        ):
+            self.replace_source()
+        self.assertEqual(self.source.read_bytes(), b"original")
 
     def test_replacement_with_warning_leaves_original(self):
         for code in (0, 1):

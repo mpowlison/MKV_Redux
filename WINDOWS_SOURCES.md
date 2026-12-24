@@ -1,6 +1,6 @@
 # Windows release sources
 
-The [v1.0.0 release](https://github.com/mpowlison/MKV_Redux/releases/tag/v1.0.0) has the portable Windows x64 executable and `Windows-Corresponding-Source-v1.0.0.zip`. The source archive contains the tagged MKV Redux source and build script, the upstream source archives, the MXE toolchain recipes and patches, and `upstream-sources.json` with filenames, origins, and SHA-256 hashes. The project license and the third-party notices are also available under **Licenses…** in the app.
+The [v1.0.1 release](https://github.com/mpowlison/MKV_Redux/releases/tag/v1.0.1) pairs the portable Windows x64 executable with `Windows-Corresponding-Source-v1.0.1.zip`. The source archive contains the tagged MKV Redux source and build script, the upstream source archives, the MXE toolchain recipes and patches, and `upstream-sources.json` with filenames, origins, and SHA-256 hashes. The project license and the third-party notices are also available under **Licenses…** in the app.
 
 ## Rebuild MKV Redux
 
